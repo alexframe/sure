@@ -31,6 +31,18 @@ class Settings::Ai::FeaturesController < Settings::Ai::BaseController
     respond(key, notice: t(".started", feature: helpers.feature_name(key)))
   end
 
+  def reindex_documents
+    return redirect_to(settings_ai_features_path(anchor: "embed"), alert: t(".unavailable")) unless Current.family.embedding_allowed?
+
+    OlderDocumentsJob.perform_later(Current.family, "reindex")
+    redirect_to settings_ai_features_path(anchor: "embed"), notice: t(".queued")
+  end
+
+  def delete_older_documents
+    OlderDocumentsJob.perform_later(Current.family, "delete")
+    redirect_to settings_ai_features_path(anchor: "embed"), notice: t(".queued")
+  end
+
   private
     def turn_on_all
       redirect_to settings_ai_features_path, notice: turn_on(Ai::Routes::PAGE_FEATURES.select { helpers.ai_feature_can_run?(_1) })
@@ -69,6 +81,9 @@ class Settings::Ai::FeaturesController < Settings::Ai::BaseController
                                  *Array(flash_notification_stream_items) ]
         end
       end
+      Current.family.update!(settings)
+      chat = settings.key?(:assistant_type)
+      redirect_to settings_ai_features_path(anchor: chat ? "chat" : "embed"), notice: t(chat ? ".saved" : ".files_saved")
     end
 
     def load_rows
