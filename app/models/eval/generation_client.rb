@@ -104,7 +104,7 @@ class Eval::GenerationClient
     end
 
     installed = Ai::Config.current.routes_for(feature).first
-    installed ? installed.prompt : Ai::LegacyEnvConfig.prompt_for(feature, @endpoint)
+    installed ? installed.prompt : Ai::Prompt.automatic(feature, @endpoint)
   end
 
   private
