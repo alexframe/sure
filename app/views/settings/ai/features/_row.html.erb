@@ -8,5 +8,6 @@
     <%= render "settings/ai/features/chat_settings" if feature == :chat %>
     <%= render household_choices_shown? ? "settings/ai/family_routes/models" : "settings/ai/routes/models", feature: %>
     <%= render "settings/ai/features/categorize_settings" if feature == :categorize %>
+    <%= render "settings/ai/features/prompt", feature: %>
   <% end %>
 </section>

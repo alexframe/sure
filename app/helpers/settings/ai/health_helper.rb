@@ -18,11 +18,15 @@ module Settings::Ai::HealthHelper
   # How many providers and features on Server AI need something done. A feature that's down because
   # its provider is counts once, as the provider.
   def ai_settings_to_fix(health)
-    providers = health.models.group_by { _1.endpoint.name }.values.count { ai_provider_problems(_1).any? }
+    broken = health.models.group_by { _1.endpoint.name }.select { |_, models| ai_provider_problems(models).any? }.keys
+    providers = (broken | ai_endpoints_at_limit).size
     return providers if health.models.empty?
 
     providers + Ai::Routes::PAGE_FEATURES.count { health.features[_1].state == :unavailable }
   end
+
+  # Providers whose own monthly limit is reached.
+  def ai_endpoints_at_limit = @ai_endpoints_at_limit ||= Ai::Spend.endpoints_at_limit
 
   # Whether a feature's last check passed for a model the household can use it with.
   def ai_feature_checked?(feature)
