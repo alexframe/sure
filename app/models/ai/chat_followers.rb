@@ -35,7 +35,7 @@ module Ai::ChatFollowers
 
   # Whether chat has a model now that can do `feature`, one that may follow it.
   def can_follow?(feature)
-    leader = FEATURES.find { group(_1).include?(feature.to_sym) } or return false
+    leader = leader(feature) or return false
 
     chat_models.any? { _1.serves?(leader) }
   end
@@ -63,6 +63,9 @@ module Ai::ChatFollowers
 
     Setting.ai_own_model_features = (FEATURES - Ai::Config.from_tables.chat_followers).map(&:to_s)
   end
+
+  # The feature on the settings pages whose choice covers `feature`, or nil for one that never follows.
+  def leader(feature) = FEATURES.find { group(_1).include?(feature.to_sym) }
 
   # A feature with those that share its list (enhance_merchants with detect_merchants).
   def group(feature) = [ feature, *Ai::Routes.saved_with(feature) ]

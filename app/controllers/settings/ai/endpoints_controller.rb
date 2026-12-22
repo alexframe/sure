@@ -73,7 +73,7 @@ class Settings::Ai::EndpointsController < Settings::Ai::BaseController
   def use_for_chat
     model = @endpoint.ai_models.find(params[:ai_model_id])
     Ai::ConfigEdit.call { AiRoute.replace_chat_list!([ { ai_model_id: model.id } ]) } if Ai::ChatFollowers.chat_models.empty?
-    redirect_to return_path || settings_ai_server_path(anchor: "chat"), notice: t(".done", name: model.name)
+    redirect_to return_path || helpers.server_models_path(:chat), notice: t(".done", name: model.name)
   rescue ActiveRecord::RecordInvalid, Ai::Config::Structure::Invalid => e
     redirect_to settings_ai_endpoint_path(@endpoint), alert: error_message(e)
   end
