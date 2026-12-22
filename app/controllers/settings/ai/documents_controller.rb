@@ -16,6 +16,7 @@ class Settings::Ai::DocumentsController < Settings::Ai::BaseController
     @ready = ai_config.vector_store_backend.in?(%i[pgvector openai]) && @current.present?
     return unless Current.user.manages_instance_settings?
 
+    @health = Ai::Health.new
     @embedding_models = AiModel.includes(:ai_endpoint).order(:name).select { _1.capable?(:embedding) && !_1.ai_endpoint.vector_store? }
     @store_endpoints = AiEndpoint.where(vector_store: true, agent: false).order(:name)
     @store = params.fetch(:store) { current_store }
