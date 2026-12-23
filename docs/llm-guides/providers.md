@@ -62,6 +62,12 @@ SimpleFIN additionally stores `extra["simplefin"]["fx_from"]` when transaction a
 account currencies differ, and `fx_date` from the transacted date with posted-date
 fallback. Preserve these namespaced fields and the existing conversion behavior.
 
+The SimpleFIN protocol has no field for a loan's rate. A server can send the current
+annual percentage as `"interest-rate"` in the account's
+[`extra`](https://www.simplefin.org/protocol.html), for example `"6.25"` for 6.25%.
+[`SimplefinAccount::Liabilities::LoanProcessor`](../../app/models/simplefin_account/liabilities/loan_processor.rb)
+records a change on a variable loan, dated the day a sync first sees it.
+
 Pending inclusion is provider- and layer-specific:
 
 - **SimpleFIN:** the [initializer](../../config/initializers/simplefin.rb) defaults
