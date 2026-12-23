@@ -3,6 +3,8 @@
 class Provider::Openfeed::Proofs
   ASSERTION_LIFETIME = 60.seconds
 
+  attr_reader :client_id
+
   def initialize(client_id:, issuer:, app_key:, dpop_key:)
     @client_id = client_id
     @issuer = issuer
