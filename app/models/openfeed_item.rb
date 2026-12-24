@@ -119,6 +119,27 @@ class OpenfeedItem < ProviderItem
     openfeed_accounts.joins(:account_provider)
   end
 
+  def sync_status_summary
+    if account_counts[:total] == 0
+      I18n.t("openfeed_items.sync_status.no_accounts")
+    elsif account_counts[:needs_setup] == 0
+      I18n.t("openfeed_items.sync_status.synced", count: account_counts[:linked])
+    else
+      I18n.t("openfeed_items.sync_status.synced_with_setup", linked: account_counts[:linked], unlinked: account_counts[:needs_setup])
+    end
+  end
+
+  def connected_institutions
+    openfeed_accounts.where.not(institution_metadata: nil).pluck(:institution_metadata).uniq
+  end
+
+  def institution_summary
+    institutions = connected_institutions
+    return I18n.t("openfeed_items.institution_summary.none") if institutions.empty?
+
+    I18n.t("openfeed_items.institution_summary.count", count: institutions.count)
+  end
+
   def linked_accounts_count
     account_counts[:linked]
   end

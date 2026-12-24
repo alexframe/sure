@@ -131,6 +131,16 @@ class OpenfeedAccount::LoanDetailsProcessorTest < ActiveSupport::TestCase
     assert_empty schedule
   end
 
+  test "a corrected base rate alone does not stop a variable loan's rate change" do
+    @loan.lock_attr!(:interest_rate)
+    detail rates: [ { "rate" => "0.0635" } ]
+
+    process
+
+    assert_equal({ "2026-09-21" => "6.35" }, schedule)
+    assert_equal BigDecimal("6.1"), @loan.interest_rate
+  end
+
   test "leaves a fixed loan's rate" do
     @loan.update!(rate_type: "fixed")
     detail rates: [ { "rate" => "0.0635" } ]

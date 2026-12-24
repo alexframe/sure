@@ -56,6 +56,27 @@ class OpenfeedItemTest < ActiveSupport::TestCase
     assert_not_includes syncable, without_grant
   end
 
+  test "sums up what is linked and what awaits setup" do
+    everyday, home_loan = openfeed_accounts(:everyday), openfeed_accounts(:home_loan)
+    assert_equal "0 synced, 2 need setup", OpenfeedItem.find(@item.id).sync_status_summary
+
+    account = @item.family.accounts.create!(name: "Linked", balance: 0, currency: "AUD", accountable: Depository.new)
+    AccountProvider.create!(account: account, provider: everyday)
+    home_loan.update!(ignored: true)
+    assert_equal "1 account synced", OpenfeedItem.find(@item.id).sync_status_summary
+
+    assert_equal "No accounts found", families(:empty).openfeed_items.create!(name: "openfeed").sync_status_summary
+  end
+
+  test "names each bank it reaches once" do
+    assert_equal "No institutions connected", @item.institution_summary
+
+    @item.openfeed_accounts.each { |openfeed_account| openfeed_account.update!(institution_metadata: { name: "ANZ" }) }
+
+    assert_equal [ { "name" => "ANZ" } ], @item.connected_institutions
+    assert_equal "1 institution", @item.institution_summary
+  end
+
   test "asks for sign-in only while the connection requires an update" do
     assert_not @item.credentials_update_required?
 

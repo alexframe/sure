@@ -125,6 +125,28 @@ class OpenfeedAccountTest < ActiveSupport::TestCase
     assert_equal 3, item.total_accounts_count
   end
 
+  test "a start date can be blank, past or today" do
+    [ nil, "", 20.years.ago.to_date, Date.current ].each do |date|
+      @openfeed_account.sync_start_date = date
+      assert_predicate @openfeed_account, :valid?, date.inspect
+    end
+  end
+
+  test "a start date cannot be in the future" do
+    @openfeed_account.sync_start_date = Date.tomorrow
+
+    assert_not @openfeed_account.valid?
+    assert @openfeed_account.errors.of_kind?(:sync_start_date, :less_than_or_equal_to)
+  end
+
+  test "a start date that cannot be read is refused, not cleared" do
+    @openfeed_account.update!(sync_start_date: 6.months.ago.to_date)
+    @openfeed_account.sync_start_date = "not-a-date"
+
+    assert_not @openfeed_account.valid?
+    assert @openfeed_account.errors.of_kind?(:sync_start_date, :invalid)
+  end
+
   private
 
     def accountable_attributes_for(category, accountable_type, chosen = {})
