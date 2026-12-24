@@ -21,6 +21,8 @@ class OpenfeedAccount::Processor
     # After the import, because the anchor is judged against the imported entries
     account.set_current_balance(balance, date: date, reuse_explained_anchor: transactions[:success]) if balance
 
+    OpenfeedAccount::LoanDetailsProcessor.new(openfeed_account, as_of: as_of).process
+
     account.broadcast_sync_complete
 
     { transactions_processed: transactions[:total].positive? }
