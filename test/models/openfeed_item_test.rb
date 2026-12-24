@@ -170,7 +170,7 @@ class OpenfeedItemTest < ActiveSupport::TestCase
       .with(@item, openfeed_provider: instance_of(Provider::Openfeed), sync: sync, fetched_at: fetched_at)
       .returns(stub(import: { success: true }))
 
-    stub_const(OpenfeedItem, :Importer, importer_class, exists: false) do
+    stub_const(OpenfeedItem, :Importer, importer_class) do
       assert_equal({ success: true }, @item.import_latest_openfeed_data(sync: sync, fetched_at: fetched_at))
     end
   end
