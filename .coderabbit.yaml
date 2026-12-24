@@ -12,6 +12,10 @@ reviews:
       - ".*"
     labels:
       - "!🙅🏼‍♀️🐰 coderabbit do not review" # don't review PRs with this label
+  # Request changes for blocking findings and approve once they are resolved,
+  # so a required approval on main can come from the review.
+  auto_approvals:
+    enabled: true
   pre_merge_checks:
     docstrings:
       mode: off
