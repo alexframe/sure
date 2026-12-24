@@ -67,6 +67,11 @@ class OpenfeedAccount < ProviderAccount
     {}
   end
 
+  # openfeed does not document the sign of a liability, which Sure stores as a positive amount owed
+  def balance_for(accountable_type)
+    accountable_type.in?(%w[CreditCard Loan]) ? super.abs : super
+  end
+
   # An account of the type its category suggests takes that category's subtype,
   # unless setup chose one.
   def new_account_attributes(accountable_type, attributes)

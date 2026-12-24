@@ -209,7 +209,7 @@ class OpenfeedItemTest < ActiveSupport::TestCase
 
     results = nil
     assert_difference -> { DebugLogEntry.where(provider_key: "openfeed").count }, 1 do
-      stub_const(OpenfeedAccount, :Processor, processor_class, exists: false) do
+      stub_const(OpenfeedAccount, :Processor, processor_class) do
         results = @item.process_accounts(as_of: as_of)
       end
     end

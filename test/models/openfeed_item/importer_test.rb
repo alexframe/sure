@@ -3,6 +3,8 @@
 require "test_helper"
 
 class OpenfeedItem::ImporterTest < ActiveSupport::TestCase
+  include EntriesTestHelper
+
   setup do
     @item = openfeed_items(:one)
     @everyday = openfeed_accounts(:everyday)
@@ -133,6 +135,7 @@ class OpenfeedItem::ImporterTest < ActiveSupport::TestCase
 
   test "later imports reread the last week" do
     link(@everyday, :depository)
+    import_entry(:depository)
     @everyday.update!(raw_transactions_payload: [ { transactionId: "t1" } ])
     @item.update!(sync_start_date: Date.new(2026, 1, 15))
     @item.stubs(:last_synced_at).returns(Time.utc(2026, 6, 20, 12))
@@ -143,6 +146,7 @@ class OpenfeedItem::ImporterTest < ActiveSupport::TestCase
 
   test "a gap since the newest stored transaction is read again" do
     link(@everyday, :depository)
+    import_entry(:depository)
     @everyday.update!(raw_transactions_payload: [
       { transactionId: "t1", postedDateTime: "2026-05-01T10:00:00Z" }, { transactionId: "t2", transactionDate: "2026-05-20" }
     ])
@@ -154,6 +158,7 @@ class OpenfeedItem::ImporterTest < ActiveSupport::TestCase
 
   test "a future-dated transaction does not move the start date forward" do
     link(@everyday, :depository)
+    import_entry(:depository)
     @everyday.update!(raw_transactions_payload: [ { transactionId: "t1", valueDate: "2026-07-15" } ])
     @item.stubs(:last_synced_at).returns(Time.utc(2026, 6, 20, 12))
 
@@ -161,8 +166,30 @@ class OpenfeedItem::ImporterTest < ActiveSupport::TestCase
     import
   end
 
+  test "an account linked again starts from the beginning" do
+    link(@everyday, :depository)
+    @everyday.update!(raw_transactions_payload: [ { transactionId: "t1", transactionDate: "2026-06-19" } ])
+    @item.update!(sync_start_date: Date.new(2026, 1, 15))
+    @item.stubs(:last_synced_at).returns(Time.utc(2026, 6, 20, 12))
+
+    expect_transactions_since(Date.new(2026, 1, 15))
+    import
+  end
+
+  test "an account moved to one that holds another account's entries starts from the beginning" do
+    travel_to(1.day.ago) { import_entry(:depository) }
+    link(@everyday, :depository)
+    @everyday.update!(raw_transactions_payload: [ { transactionId: "t1", transactionDate: "2026-06-19" } ])
+    @item.update!(sync_start_date: Date.new(2026, 1, 15))
+    @item.stubs(:last_synced_at).returns(Time.utc(2026, 6, 20, 12))
+
+    expect_transactions_since(Date.new(2026, 1, 15))
+    import
+  end
+
   test "an interrupted import keeps every stored row" do
     link(@everyday, :depository)
+    import_entry(:depository)
     link(@home_loan, :loan)
     @item.stubs(:last_synced_at).returns(Time.utc(2026, 6, 20, 12))
     @provider.stubs(:get_transactions).with(has_entry(account_id: "acc_everyday")).returns([
@@ -312,6 +339,10 @@ class OpenfeedItem::ImporterTest < ActiveSupport::TestCase
 
     def link(openfeed_account, account)
       AccountProvider.create!(account: accounts(account), provider: openfeed_account)
+    end
+
+    def import_entry(account)
+      create_transaction(account: accounts(account), source: "openfeed", external_id: "openfeed_imported")
     end
 
     def stub_balance(account_id, **balance)

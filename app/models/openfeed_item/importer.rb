@@ -130,9 +130,10 @@ class OpenfeedItem::Importer
     end
 
     # Counting back from the newest stored row, not only from the last sync, rereads
-    # what was missed while this account failed or was not listed.
+    # what was missed while this account failed or was not listed. An account with nothing
+    # imported since it was linked needs its whole history: imported rows do not stay stored.
     def oldest_transaction_date(openfeed_account, stored)
-      if stored.any? && openfeed_item.last_synced_at
+      if stored.any? && openfeed_item.last_synced_at && imported_since_linked?(openfeed_account)
         newest_stored = stored.filter_map { |row| transaction_date(row, time_zone: "UTC") }.max
         [ newest_stored, openfeed_item.last_synced_at.to_date ].compact.min - INCREMENTAL_OVERLAP_DAYS.days
       else
@@ -140,6 +141,12 @@ class OpenfeedItem::Importer
           openfeed_item.sync_start_date&.to_date ||
           DEFAULT_INITIAL_HISTORY_DAYS.days.ago.to_date
       end
+    end
+
+    # Entries older than the link may be another openfeed account's
+    def imported_since_linked?(openfeed_account)
+      linked_at = openfeed_account.account_provider.created_at
+      openfeed_account.current_account.entries.exists?(source: "openfeed", created_at: linked_at..)
     end
 
     def merge_transactions(stored, fetched)

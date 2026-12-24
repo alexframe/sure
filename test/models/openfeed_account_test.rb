@@ -91,6 +91,26 @@ class OpenfeedAccountTest < ActiveSupport::TestCase
     assert_equal "NZD", @openfeed_account.currency
   end
 
+  test "a loan or card opens with its balance as money owed" do
+    @openfeed_account.current_balance = -400_000
+
+    assert_equal 400_000, @openfeed_account.balance_for("Loan")
+    assert_equal 400_000, @openfeed_account.balance_for("CreditCard")
+  end
+
+  test "a deposit account opens with its balance as reported" do
+    @openfeed_account.current_balance = -50
+
+    assert_equal(-50, @openfeed_account.balance_for("Depository"))
+  end
+
+  test "an account without a balance opens at zero" do
+    @openfeed_account.current_balance = nil
+
+    assert_equal 0, @openfeed_account.balance_for("Depository")
+    assert_equal 0, @openfeed_account.balance_for("Loan")
+  end
+
   test "an account skipped in setup no longer awaits it" do
     item = openfeed_items(:one)
     skipped = openfeed_accounts(:home_loan)
