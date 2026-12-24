@@ -101,9 +101,8 @@ class OpenfeedAccount::Transactions::Processor
       }.compact_blank
     end
 
-    # Rows older than the importer's overlap are not fetched again, so once imported
-    # they are only read to find the same entries. The importer counts back from the
-    # newest dated row, which always stays.
+    # The importer never refetches rows older than its overlap, so imported ones can go.
+    # The newest dated row always stays, because the importer counts back from it.
     def trim_stored_transactions(rows)
       dates = rows.map { |row| transaction_date(row, time_zone: "UTC") }
       newest = dates.compact.max

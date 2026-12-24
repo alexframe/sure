@@ -5,13 +5,13 @@ class Provider::OpenfeedTest < ActiveSupport::TestCase
   ACCOUNTS_URL = "#{API_URL}/v1/banking/accounts"
 
   setup do
-    @dpop_key = Provider::Openfeed::Keys.generate
+    @dpop_key = OpenfeedTestHelper.dpop_key
     @rejected_tokens = []
     connection = Provider::Openfeed::Connection.new(
       proofs: Provider::Openfeed::Proofs.new(
         client_id: "app-123",
         issuer: "https://auth.example",
-        app_key: Provider::Openfeed::Keys.generate,
+        app_key: OpenfeedTestHelper.app_key,
         dpop_key: @dpop_key
       )
     )

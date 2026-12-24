@@ -30,7 +30,6 @@ class OpenfeedAccount::Processor
 
   private
 
-    # Returns nil, leaving the account's balance alone, until openfeed has reported one
     def update_account_balance(account)
       return if openfeed_account.current_balance.nil?
 

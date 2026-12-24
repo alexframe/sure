@@ -72,6 +72,16 @@ class OpenfeedItem::ImporterTest < ActiveSupport::TestCase
     assert_equal [ -399_000, 0 ], @home_loan.reload.values_at(:current_balance, :available_balance)
   end
 
+  test "requests no balance for an account skipped in setup unless it was linked later" do
+    @everyday.update!(ignored: true)
+    @home_loan.update!(ignored: true)
+    link(@home_loan, :loan)
+    @provider.expects(:get_balance).with("acc_everyday").never
+    @provider.expects(:get_balance).with("acc_loan").once.returns({ "currency" => "AUD" })
+
+    import
+  end
+
   test "keeps the stored balance when the bank has no live one" do
     @provider.stubs(:get_balance).with("acc_everyday").raises(Provider::Openfeed::BalanceUnavailableError.new("none", :balance_unavailable))
     sync = Sync.create!(syncable: @item)
@@ -226,8 +236,8 @@ class OpenfeedItem::ImporterTest < ActiveSupport::TestCase
     link(@everyday, :depository)
     link(@home_loan, :loan)
     fetched_at = Time.utc(2026, 6, 30, 12)
-    detail = { "accountId" => "acc_loan", "lendingRates" => [ { "rate" => "0.066" } ] }
-    @provider.expects(:get_account_detail).with("acc_loan").once.returns(detail)
+    detail = { "lendingRates" => [ { "rate" => "0.066" } ], "loan" => { "loanEndDate" => "2050-01-01" } }
+    @provider.expects(:get_account_detail).with("acc_loan").once.returns(detail.merge("accountId" => "acc_loan"))
 
     import(fetched_at: fetched_at)
 

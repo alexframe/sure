@@ -9,7 +9,6 @@ class OpenfeedItem::AccountFlow < ProviderItem::AccountFlow
     %i[sync_start_date]
   end
 
-  # Accounts the user skipped stay out of setup.
   def unlinked_provider_accounts
     super.where(ignored: false)
   end
@@ -21,10 +20,9 @@ class OpenfeedItem::AccountFlow < ProviderItem::AccountFlow
     end
 
     def resolve_item(id)
-      connected_items = credentialed_items.syncable
-      return connected_items.find_by(id: id) if id.present?
+      return credentialed_items.find_by(id: id) if id.present?
 
-      connected_items.first if connected_items.one?
+      credentialed_items.first if credentialed_items.one?
     end
 
     def fetch_accounts

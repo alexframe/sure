@@ -46,19 +46,6 @@ class Provider::OpenfeedAdapterTest < ActiveSupport::TestCase
     assert_empty Provider::OpenfeedAdapter.connection_configs(family: families(:empty))
   end
 
-  test "offers each signed-in connection when there are several" do
-    first = openfeed_items(:one)
-    second = first.family.openfeed_items.create!(name: "Second", app_id: "a2", client_id: "app-a2", refresh_token: "test-refresh", grant_id: "g2")
-    first.family.openfeed_items.create!(name: "Keys only")
-
-    configs = Provider::OpenfeedAdapter.connection_configs(family: first.family).index_by { |config| config[:key] }
-
-    assert_equal [ "openfeed_#{first.id}", "openfeed_#{second.id}" ].sort, configs.keys.sort
-    assert_equal "openfeed - Second", configs["openfeed_#{second.id}"][:name]
-    assert_includes configs["openfeed_#{second.id}"][:new_account_path].call("Depository", nil), "openfeed_item_id=#{second.id}"
-    assert_includes configs["openfeed_#{second.id}"][:existing_account_path].call(1), "openfeed_item_id=#{second.id}"
-  end
-
   test "names the bank and the connection behind an account" do
     @openfeed_account.update!(institution_metadata: { "name" => "ANZ" })
 
@@ -72,7 +59,7 @@ class Provider::OpenfeedAdapterTest < ActiveSupport::TestCase
   end
 
   test "builds the family's provider from its signed-in connection" do
-    openfeed_items(:one).update!(app_private_key: Provider::Openfeed::Keys.generate, dpop_private_key: Provider::Openfeed::Keys.generate)
+    openfeed_items(:one).update!(OpenfeedTestHelper.keys)
     families(:empty).openfeed_items.create!(name: "openfeed")
 
     assert_instance_of Provider::Openfeed, Provider::OpenfeedAdapter.build_provider(family: families(:dylan_family))

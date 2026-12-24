@@ -13,7 +13,6 @@ module OpenfeedAccount::DataHelpers
       decimal if decimal&.finite?
     end
 
-    # The first usable time as a date in the given zone, else the first usable calendar date
     def transaction_date(row, time_zone:)
       time = row.values_at(*TRANSACTION_TIME_FIELDS).lazy.filter_map { |value| parse_time(value) }.first
       return time.in_time_zone(time_zone).to_date if time

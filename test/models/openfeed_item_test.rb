@@ -7,7 +7,7 @@ class OpenfeedItemTest < ActiveSupport::TestCase
 
   setup do
     @item = openfeed_items(:one)
-    @item.update!(app_private_key: Provider::Openfeed::Keys.generate, dpop_private_key: Provider::Openfeed::Keys.generate)
+    @item.update!(OpenfeedTestHelper.keys)
 
     stub_request(:get, "https://auth.openfeed.au/.well-known/openid-configuration").to_return(
       status: 200, body: { issuer: "https://auth.openfeed.au", token_endpoint: TOKEN_URL }.to_json
@@ -77,11 +77,17 @@ class OpenfeedItemTest < ActiveSupport::TestCase
     assert_equal "1 institution", @item.institution_summary
   end
 
-  test "asks for sign-in only while the connection requires an update" do
+  test "asks for sign-in when the last one ended or never reached a grant" do
     assert_not @item.credentials_update_required?
 
     @item.status = :requires_update
     assert @item.credentials_update_required?
+
+    @item.assign_attributes(status: :good, grant_id: nil)
+    assert @item.credentials_update_required?
+
+    @item.refresh_token = nil
+    assert_not @item.credentials_update_required?
   end
 
   test "builds its clients only once they can be used" do

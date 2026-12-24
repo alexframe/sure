@@ -2,8 +2,8 @@ require "test_helper"
 
 class Provider::Openfeed::ProofsTest < ActiveSupport::TestCase
   setup do
-    @app_key = Provider::Openfeed::Keys.generate
-    @dpop_key = Provider::Openfeed::Keys.generate
+    @app_key = OpenfeedTestHelper.app_key
+    @dpop_key = OpenfeedTestHelper.dpop_key
     @proofs = Provider::Openfeed::Proofs.new(
       client_id: "app-123",
       issuer: "https://auth.example",

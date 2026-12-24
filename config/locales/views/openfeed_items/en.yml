@@ -47,8 +47,6 @@ en:
     provider_connection:
       default_name: "openfeed"
       default_description: "Connect your Australian bank accounts via openfeed"
-      name: "openfeed - %{name}"
-      description: "Connect using %{name}"
     sync_status:
       no_accounts: "No accounts found"
       synced:
@@ -79,6 +77,7 @@ en:
       calculating_balances: "Calculating balances..."
       checking_account_configuration: "Checking account configuration..."
       credentials_invalid: "The openfeed sign-in has ended. Reconnect it in Provider Settings."
+      credits_exhausted: "Your openfeed credits have run out. Add more at openfeed.au to keep syncing."
       failed: "Sync failed. Please try again or contact support."
       import_failed: "openfeed import failed."
       import_failed_with_error: "openfeed import failed: %{error}"

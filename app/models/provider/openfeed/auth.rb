@@ -43,7 +43,7 @@ class Provider::Openfeed::Auth
     params.merge!(grant_management_action: "replace", grant_id: replace_grant_id) if replace_grant_id
 
     response = @connection.post_form(endpoint("pushed_authorization_request_endpoint"), params)
-    raise unexpected(response) unless response.status.in?([ 200, 201 ])
+    raise Provider::Openfeed::Error.from_response(response) unless response.status.in?([ 200, 201 ])
 
     query = { client_id: @client_id, request_uri: required(response.body, "request_uri") }.to_query
     "#{endpoint("authorization_endpoint")}?#{query}"
@@ -54,8 +54,7 @@ class Provider::Openfeed::Auth
       grant_type: "authorization_code",
       code: code,
       code_verifier: code_verifier,
-      redirect_uri: redirect_uri,
-      resource: @api_url
+      redirect_uri: redirect_uri
     )
     verify_nonce!(body["id_token"], nonce)
 
@@ -76,7 +75,7 @@ class Provider::Openfeed::Auth
     def discovery
       @discovery ||= begin
         response = @connection.get("#{@issuer}/.well-known/openid-configuration", access_token: nil)
-        raise unexpected(response) unless response.status == 200
+        raise Provider::Openfeed::Error.from_response(response) unless response.status == 200
 
         if response.body["issuer"] != @issuer
           raise Provider::Openfeed::ConfigurationError.new("openfeed discovery names another issuer", :issuer_mismatch)
@@ -87,15 +86,15 @@ class Provider::Openfeed::Auth
     end
 
     def request_token(params)
-      response = @connection.post_form(endpoint("token_endpoint"), params, dpop: true)
+      response = @connection.post_form(endpoint("token_endpoint"), { **params, resource: @api_url }, dpop: true)
 
       return response.body if response.status == 200
 
       if response.status == 401 || (response.status == 400 && response.code == "invalid_grant")
-        raise unexpected(response, Provider::Openfeed::AuthenticationError, :unauthorized)
+        raise Provider::Openfeed::AuthenticationError.from_response(response, :unauthorized)
       end
 
-      raise unexpected(response)
+      raise Provider::Openfeed::Error.from_response(response)
     end
 
     # The token arrives straight from the issuer over TLS, so its signature is not checked
@@ -121,9 +120,5 @@ class Provider::Openfeed::Auth
 
     def required(body, key)
       body[key].presence || raise(Provider::Openfeed::Error.new("openfeed response has no #{key}", :malformed_response))
-    end
-
-    def unexpected(response, error_class = Provider::Openfeed::Error, error_type = :unexpected_response)
-      error_class.new([ "openfeed answered #{response.status}", response.code ].compact.join(": "), error_type)
     end
 end

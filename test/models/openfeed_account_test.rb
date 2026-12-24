@@ -91,6 +91,14 @@ class OpenfeedAccountTest < ActiveSupport::TestCase
     assert_equal "NZD", @openfeed_account.currency
   end
 
+  test "keeps only the loan parts of the account detail" do
+    loan_parts = { "lendingRates" => [ { "rate" => "0.066" } ], "loan" => { "repaymentType" => "PRINCIPAL_AND_INTEREST" } }
+
+    @openfeed_account.upsert_account_details!(loan_parts.merge("specificAccount" => { "accountNumber" => "test-number" }), fetched_at: Time.current)
+
+    assert_equal loan_parts, @openfeed_account.reload.raw_account_details_payload
+  end
+
   test "a loan or card opens with its balance as money owed" do
     @openfeed_account.current_balance = -400_000
 

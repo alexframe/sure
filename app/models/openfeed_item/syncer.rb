@@ -7,6 +7,12 @@ class OpenfeedItem::Syncer < ProviderItem::Syncer
       error.is_a?(Provider::Openfeed::AuthenticationError)
     end
 
+    def user_safe_error_message(error)
+      return super unless error.is_a?(Provider::Openfeed::CreditsExhaustedError)
+
+      I18n.t("openfeed_items.syncer.credits_exhausted")
+    end
+
     def import_arguments(sync, synced_at:)
       { sync: sync, fetched_at: synced_at }
     end
@@ -15,7 +21,6 @@ class OpenfeedItem::Syncer < ProviderItem::Syncer
       { as_of: provider_item.family.local_date(synced_at) }
     end
 
-    # Accounts the user skipped are not awaiting setup
     def awaiting_setup_accounts
       provider_item.openfeed_accounts.needs_setup
     end

@@ -48,10 +48,8 @@ class OpenfeedAccount < ProviderAccount
     if: :will_save_change_to_sync_start_date?
   validate :reject_unparseable_sync_start_date, if: :will_save_change_to_sync_start_date?
 
-  scope :with_linked, -> { joins(:account_provider) }
   scope :without_linked, -> { where.missing(:account_provider) }
   scope :needs_setup, -> { without_linked.where(ignored: false) }
-  scope :ordered, -> { order(created_at: :desc) }
 
   def self.name_for(account_data)
     account_data.with_indifferent_access[:displayName]
@@ -83,8 +81,6 @@ class OpenfeedAccount < ProviderAccount
     accountable_type.in?(%w[CreditCard Loan]) ? super.abs : super
   end
 
-  # An account of the type its category suggests takes that category's subtype,
-  # unless setup chose one.
   def new_account_attributes(accountable_type, attributes)
     subtype = suggested_subtype if accountable_type == suggested_account_type
     return attributes if subtype.nil? || attributes[:accountable_attributes].present?
@@ -123,7 +119,7 @@ class OpenfeedAccount < ProviderAccount
   end
 
   def upsert_account_details!(detail, fetched_at:)
-    update!(raw_account_details_payload: detail, account_details_fetched_at: fetched_at)
+    update!(raw_account_details_payload: detail.slice("lendingRates", "loan"), account_details_fetched_at: fetched_at)
   end
 
   private

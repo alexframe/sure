@@ -9,7 +9,7 @@ class OpenfeedItem::AccountFlowTest < ActiveSupport::TestCase
 
   setup do
     @item = openfeed_items(:one)
-    @item.update!(app_private_key: Provider::Openfeed::Keys.generate, dpop_private_key: Provider::Openfeed::Keys.generate)
+    @item.update!(OpenfeedTestHelper.keys)
     @everyday = openfeed_accounts(:everyday)
     @flow = OpenfeedItem::AccountFlow.new(family: @item.family)
     Provider::Openfeed.any_instance.stubs(:list_accounts).returns([ EVERYDAY, MORTGAGE, UNCATEGORISED ])

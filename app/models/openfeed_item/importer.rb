@@ -93,7 +93,8 @@ class OpenfeedItem::Importer
     end
 
     def import_balances(openfeed_accounts)
-      failures = openfeed_accounts.filter_map do |openfeed_account|
+      wanted_accounts = openfeed_accounts.reject { |openfeed_account| openfeed_account.ignored? && openfeed_account.account_provider.nil? }
+      failures = wanted_accounts.filter_map do |openfeed_account|
         openfeed_account.upsert_balance!(openfeed_provider.get_balance(openfeed_account.account_id))
         nil
       rescue *FATAL_ERRORS

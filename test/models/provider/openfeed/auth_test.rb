@@ -8,8 +8,8 @@ class Provider::Openfeed::AuthTest < ActiveSupport::TestCase
     proofs = Provider::Openfeed::Proofs.new(
       client_id: "app-123",
       issuer: ISSUER,
-      app_key: Provider::Openfeed::Keys.generate,
-      dpop_key: Provider::Openfeed::Keys.generate
+      app_key: OpenfeedTestHelper.app_key,
+      dpop_key: OpenfeedTestHelper.dpop_key
     )
     @auth = Provider::Openfeed::Auth.new(
       issuer: ISSUER,
@@ -120,7 +120,7 @@ class Provider::Openfeed::AuthTest < ActiveSupport::TestCase
 
     assert_equal "r1", @auth.refresh("r1").refresh_token
     assert_requested(:post, "#{ISSUER}/token") do |request|
-      assert_equal %w[refresh_token r1], form_of(request).values_at("grant_type", "refresh_token")
+      assert_equal %w[refresh_token r1 https://api.example], form_of(request).values_at("grant_type", "refresh_token", "resource")
       assert request.headers["Dpop"].present?
     end
   end
@@ -190,7 +190,7 @@ class Provider::Openfeed::AuthTest < ActiveSupport::TestCase
     end
 
     def id_token(nonce)
-      JWT.encode({ nonce: nonce }, OpenSSL::PKey::RSA.new(2048), "PS256")
+      JWT.encode({ nonce: nonce }, OpenSSL::PKey::RSA.new(OpenfeedTestHelper.app_key), "PS256")
     end
 
     def form_of(request)

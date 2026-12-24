@@ -69,7 +69,7 @@ On a variable loan, also correct the row under **Rate changes**, or add one date
 Go to **Settings > Bank sync**, open **openfeed** and click **Reconnect to openfeed**. Your accounts and their history stay in Sure.
 
 **Credits ran out**
-Syncs stop until you add credits at openfeed. You don't need to reconnect afterwards.
+The connection shows "Your openfeed credits have run out. Add more at openfeed.au to keep syncing." Syncs stop until you add credits at openfeed. You don't need to reconnect afterwards.
 
 **A balance isn't changing**
 Some banks don't give openfeed a live balance for every account. Transactions still sync.

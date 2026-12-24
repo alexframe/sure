@@ -27,10 +27,9 @@ class OpenfeedItem < ProviderItem
   has_many :accounts, through: :openfeed_accounts
 
   scope :active, -> { where(scheduled_for_deletion: false) }
-  scope :syncable, -> { active.with_credentials.where.not(grant_id: [ nil, "" ]) }
+  scope :syncable, -> { active.with_credentials }
   scope :ordered, -> { order(created_at: :desc) }
-  scope :needs_update, -> { where(status: :requires_update) }
-  scope :with_credentials, -> { where.not(refresh_token: nil) }
+  scope :with_credentials, -> { where.not(refresh_token: nil).where.not(grant_id: nil) }
 
   def registered?
     app_id.present? && client_id.present?
@@ -45,7 +44,7 @@ class OpenfeedItem < ProviderItem
   end
 
   def credentials_update_required?
-    requires_update?
+    requires_update? || (refresh_token.present? && !connected?)
   end
 
   def public_jwks
@@ -179,7 +178,7 @@ class OpenfeedItem < ProviderItem
       )
     end
 
-    # One grouped query instead of a COUNT for each figure.
+    # The accounts page reads all three figures for every connection.
     def account_counts
       @account_counts ||= begin
         rows = openfeed_accounts

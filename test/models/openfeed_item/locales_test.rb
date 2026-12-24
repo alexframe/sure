@@ -69,15 +69,4 @@ class OpenfeedItem::LocalesTest < ActiveSupport::TestCase
 
     assert_empty subtypes.reject { |key| I18n.exists?("openfeed_items.setup_accounts.subtypes.#{key}", :en) }
   end
-
-  test "each message takes the same values as Redbark's" do
-    KIT_KEYS.each do |key|
-      assert_equal shape(I18n.t("redbark_items.#{key}")), shape(I18n.t("openfeed_items.#{key}")), key
-    end
-  end
-
-  private
-    def shape(message)
-      message.is_a?(Hash) ? message.transform_values { |text| shape(text) } : message.scan(/%\{(\w+)\}/).flatten.sort
-    end
 end

@@ -7,6 +7,11 @@ class Provider::Openfeed
   class Error < StandardError
     attr_reader :error_type
 
+    # Names only the status and code, because the body can hold account data
+    def self.from_response(response, error_type = :unexpected_response)
+      new([ "openfeed answered #{response.status}", response.code ].compact.join(": "), error_type)
+    end
+
     def initialize(message, error_type = :unknown)
       super(message)
       @error_type = error_type
@@ -16,11 +21,8 @@ class Provider::Openfeed
   class ConfigurationError < Error; end
   # The sign-in has ended
   class AuthenticationError < Error; end
-  # 403 disclosure_grant_required
   class GrantRequiredError < AuthenticationError; end
-  # 402 credit_exhausted
   class CreditsExhaustedError < Error; end
-  # 403 balance_unavailable
   class BalanceUnavailableError < Error; end
   class RateLimitError < Error; end
   class ServerError < Error; end
@@ -122,7 +124,7 @@ class Provider::Openfeed
 
     def unexpected(response)
       error_class, error_type = classify(response)
-      error_class.new([ "openfeed answered #{response.status}", response.code ].compact.join(": "), error_type)
+      error_class.from_response(response, error_type)
     end
 
     def classify(response)

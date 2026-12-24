@@ -13,7 +13,7 @@ class OpenfeedItemsControllerTest < ActionDispatch::IntegrationTest
     SyncJob.stubs(:perform_later)
 
     @item = openfeed_items(:one)
-    @item.update!(app_private_key: Provider::Openfeed::Keys.generate, dpop_private_key: Provider::Openfeed::Keys.generate)
+    @item.update!(OpenfeedTestHelper.keys)
     stub_discovery
     stub_pushed_request
   end
@@ -57,7 +57,9 @@ class OpenfeedItemsControllerTest < ActionDispatch::IntegrationTest
     connect_path = connect_openfeed_item_path(@item)
     share_path = share_openfeed_item_path(@item)
 
-    assert_panel_forms share_path, not_to: connect_path
+    get connect_form_settings_providers_url(provider_key: "openfeed")
+    assert_select "form[action='#{share_path}']", count: 1
+    assert_select "form[action='#{connect_path}']", text: I18n.t("openfeed_items.panel.reconnect"), count: 1
 
     @item.update!(status: :requires_update)
     assert_panel_forms connect_path, not_to: share_path
@@ -276,6 +278,16 @@ class OpenfeedItemsControllerTest < ActionDispatch::IntegrationTest
 
     assert_nil @item.reload.grant_id
     assert_not @item.connected?
+  end
+
+  test "a sign-in abandoned before accounts were shared can be taken up again" do
+    sign_in_without_grant
+
+    get accounts_url
+    assert_select "##{dom_id(@item)} a[href='#{settings_providers_path}']", text: I18n.t("openfeed_items.openfeed_item.update_credentials")
+
+    get connect_form_settings_providers_url(provider_key: "openfeed")
+    assert_select "form[action='#{connect_openfeed_item_path(@item)}']", text: I18n.t("openfeed_items.panel.reconnect"), count: 1
   end
 
   test "rejects a callback with an unknown state" do
@@ -500,6 +512,14 @@ class OpenfeedItemsControllerTest < ActionDispatch::IntegrationTest
     assert_not @item.reload.requires_update?
   end
 
+  test "the setup page's breadcrumb names openfeed as openfeed writes it" do
+    Provider::Openfeed.any_instance.stubs(:list_accounts).returns([])
+
+    get setup_accounts_openfeed_item_url(@item)
+
+    assert_not_includes response.body, "Openfeed Items"
+  end
+
   test "setup starts each account on the type and subtype its category suggests" do
     term_deposit = @item.openfeed_accounts.create!(account_id: "acc_td", name: "Term deposit", currency: "AUD", account_type: "TERM_DEPOSITS")
     Provider::Openfeed.any_instance.stubs(:list_accounts).returns([])
@@ -586,7 +606,6 @@ class OpenfeedItemsControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
-    # Starts a sign-in in this session and returns its state
     def start_sign_in
       post connect_openfeed_item_url(@item)
       @pushed.fetch("state")
