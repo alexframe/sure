@@ -3,7 +3,7 @@ class Provider::OpenfeedAdapter < Provider::Base
   include Provider::InstitutionMetadata
 
   Provider::Factory.register("OpenfeedAccount", self)
-  declares_connection key: "openfeed", name: "openfeed",
+  declares_connection key: "openfeed", name: "openfeed", panel: { shape: :single },
                       metadata: { region: "AU", kinds: %w[Bank], maturity: :alpha, logo_text: "OF", domain: "openfeed.au" },
                       lists: { settings_page: ->(items) { items.active.ordered.select(:id) } }
 
