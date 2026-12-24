@@ -37,4 +37,12 @@ class Provider::OpenfeedAdapterTest < ActiveSupport::TestCase
     assert_nil Provider::OpenfeedAdapter.build_provider(family: nil)
     assert_nil Provider::OpenfeedAdapter.build_provider(family: families(:empty))
   end
+
+  test "builds the family's provider from its signed-in connection" do
+    openfeed_items(:one).update!(app_private_key: Provider::Openfeed::Keys.generate, dpop_private_key: Provider::Openfeed::Keys.generate)
+    families(:empty).openfeed_items.create!(name: "openfeed")
+
+    assert_instance_of Provider::Openfeed, Provider::OpenfeedAdapter.build_provider(family: families(:dylan_family))
+    assert_nil Provider::OpenfeedAdapter.build_provider(family: families(:empty))
+  end
 end
