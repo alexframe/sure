@@ -1,4 +1,17 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
 reviews:
+  # Vendored, generated and recorded files.
+  path_filters:
+    - "!vendor/**"
+    - "!app/assets/tailwind/sure-design-system/_generated.css"
+    - "!test/vcr_cassettes/**"
+  auto_review:
+    # Stacked PRs target another feature branch; by default only the default branch is reviewed.
+    base_branches:
+      - ".*"
+    labels:
+      - "!🙅🏼‍♀️🐰 coderabbit do not review" # don't review PRs with this label
   pre_merge_checks:
     docstrings:
       mode: off
